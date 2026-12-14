@@ -1,0 +1,6 @@
+pygame-ce
+numpy
+pillow
+imageio
+imageio-ffmpeg
+-r bioevolution/requirements.txt
