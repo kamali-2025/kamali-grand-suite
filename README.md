@@ -10,6 +10,7 @@ A two-stage scientific visualization combining cosmic history with biological ev
 ## Run
 
 ```bat
+pip install -r requirements.txt
 python -u kamali_grand_suite.py
 ```
 
