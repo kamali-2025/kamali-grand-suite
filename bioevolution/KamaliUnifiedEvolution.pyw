@@ -23,7 +23,7 @@ def speak_protein_milestone(text):
             pass
     clean = text.replace('"', '').replace("'", "")
     cmd = f'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate = 1; $s.Speak("{clean}")'
-    _VOICE_PROC = subprocess.Popen(["PowerShell", "-NoProfile", "-Command", cmd], creationflags=0x08000000)
+    import threading; threading.Timer(1.2, lambda: globals().__setitem__("_VOICE_PROC", subprocess.Popen(["PowerShell", "-NoProfile", "-Command", cmd], creationflags=0x08000000))).start()
 
 def narrate_frame(frame_idx, total_frames, fitness, dna_len):
     if not _LIVE_PLAYBACK:
