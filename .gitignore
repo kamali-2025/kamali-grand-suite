@@ -3,3 +3,6 @@ __pycache__/
 _temp_video.mp4
 _temp_audio.wav
 *.mp4
+build/
+dist/
+*.spec
