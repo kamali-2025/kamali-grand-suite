@@ -1,33 +1,61 @@
+import ctypes
+from ctypes import wintypes
 import os
 import subprocess
 import sys
+import time
+import pygame
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECTS_ROOT = os.path.dirname(os.path.dirname(BASE_DIR))
 COSMOS_SCRIPT = os.path.join(BASE_DIR, "cosmos_genesis.py")
 END_FRAME = 1500
 
-
 def find_bioevolution_script():
-    for root, _, files in os.walk(PROJECTS_ROOT):
-        for name in files:
-            if not name.endswith((".py", ".pyw")) or name.startswith(("build_", "patch_")):
-                continue
-            full_path = os.path.join(root, name)
-            if full_path in {COSMOS_SCRIPT, os.path.abspath(__file__)}:
-                continue
-            try:
-                text = open(full_path, "r", encoding="utf-8", errors="ignore").read()
-            except OSError:
-                continue
-            if "Kamali Unified Evolution Suite" in text:
-                return full_path
-    raise FileNotFoundError(
-        f"Could not find the Bio-Evolution script inside {PROJECTS_ROOT}"
+    local = os.path.join(BASE_DIR, "bioevolution", "KamaliUnifiedEvolution.pyw")
+    if os.path.isfile(local):
+        return local
+    raise FileNotFoundError(f"Missing: {local}")
+
+def show_transition_screen():
+    screen = pygame.display.get_surface()
+    if screen is None:
+        return
+    w, h = screen.get_size()
+    screen.fill((8, 12, 24))
+    font_big = pygame.font.SysFont("segoeui", 32, bold=True)
+    font_small = pygame.font.SysFont("segoeui", 20)
+    t1 = font_big.render("Cosmic Genesis Complete", True, (255, 255, 255))
+    t2 = font_small.render(
+        "Launching Stage 2: Bio-Evolution (3D Protein Folding -> Macro-Evolution)...",
+        True,
+        (170, 205, 240),
     )
+    screen.blit(t1, t1.get_rect(center=(w // 2, h // 2 - 20)))
+    screen.blit(t2, t2.get_rect(center=(w // 2, h // 2 + 24)))
+    pygame.display.flip()
 
+def pid_has_visible_window(target_pid):
+    user32 = ctypes.windll.user32
+    found = False
+    WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
-def run_genesis_stage():
+    def callback(hwnd, _lparam):
+        nonlocal found
+        if user32.IsWindowVisible(hwnd):
+            pid = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value == target_pid and user32.GetWindowTextLengthW(hwnd) > 0:
+                found = True
+                return False
+        return True
+
+    user32.EnumWindows(WNDENUMPROC(callback), 0)
+    return found
+
+def main():
+    bio_script = find_bioevolution_script()
+    bio_dir = os.path.dirname(bio_script)
+
     src = open(COSMOS_SCRIPT, "r", encoding="utf-8").read()
     src = src.replace(
         "while running:",
@@ -41,28 +69,26 @@ def run_genesis_stage():
         "            elif event.key == pygame.K_SPACE:",
         1,
     )
-    runner_code = (
-        f"import os, sys\n"
-        f"os.chdir({BASE_DIR!r})\n"
-        f"sys.path.insert(0, {BASE_DIR!r})\n"
-        f"exec(compile({src!r}, {COSMOS_SCRIPT!r}, 'exec'), {{'__name__': '__main__'}})\n"
-    )
-    subprocess.run([sys.executable, "-c", runner_code], cwd=BASE_DIR, check=False)
+    src = src.replace("pygame.quit()", "SHOW_BRIDGE()", 1)
 
+    os.chdir(BASE_DIR)
+    if BASE_DIR not in sys.path:
+        sys.path.insert(0, BASE_DIR)
 
-def run_bioevolution_stage(script_path):
-    subprocess.run(
-        [sys.executable, script_path],
-        cwd=os.path.dirname(script_path),
-        check=False,
-    )
+    ns = {"__name__": "__main__", "SHOW_BRIDGE": show_transition_screen}
+    exec(compile(src, COSMOS_SCRIPT, "exec"), ns)
 
+    proc = subprocess.Popen([sys.executable, bio_script], cwd=bio_dir)
+    deadline = time.time() + 30.0
+    while proc.poll() is None and time.time() < deadline:
+        pygame.event.pump()
+        if pid_has_visible_window(proc.pid):
+            break
+        time.sleep(0.05)
 
-def main():
-    bio_script = find_bioevolution_script()
-    run_genesis_stage()
-    run_bioevolution_stage(bio_script)
-
+    pygame.quit()
+    while proc.poll() is None:
+        time.sleep(0.1)
 
 if __name__ == "__main__":
     main()
