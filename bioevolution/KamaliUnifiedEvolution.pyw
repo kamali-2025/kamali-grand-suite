@@ -178,7 +178,7 @@ def mutate_dna(dna: str, rate=0.055) -> str:
     return "".join(bases)
 
 
-def run_3d_evolution(generations=50, pop_size=32, dna_len=72):
+def run_3d_evolution(generations=12, pop_size=32, dna_len=72):
     population = [
         "TAC" + "".join(random.choice(DNA_BASES) for _ in range(dna_len - 3))
         for _ in range(pop_size)
@@ -645,7 +645,7 @@ class UnifiedEvolutionApp:
         top.pack(fill="x", padx=16, pady=(10, 4))
         tk.Label(
             top,
-            text="PHASE 1 OF 2: Molecular Genetics & 3D Protein Folding (Auto-advances to Macro-Evolution at Gen 50)",
+            text="PHASE 1 OF 2: Molecular Genetics & 3D Protein Folding (Auto-advances to Macro-Evolution at Gen 12)",
             fg="#34d399", bg="#0b0f17", font=("Segoe UI", 12, "bold")
         ).pack(side="left")
 
@@ -659,7 +659,7 @@ class UnifiedEvolutionApp:
 
         loading = tk.Label(
             self.root,
-            text="Simulating 50 generations of 3D Hydrophobic-Polar protein folding...",
+            text="Simulating 12 generations of 3D Hydrophobic-Polar protein folding...",
             fg="#8b949e", bg="#0b0f17", font=("Segoe UI", 13)
         )
         loading.pack(expand=True)
@@ -669,7 +669,7 @@ class UnifiedEvolutionApp:
         def _worker():
             import traceback
             try:
-                result_box["history"] = run_3d_evolution(generations=50, pop_size=18, dna_len=72)
+                result_box["history"] = run_3d_evolution(generations=12, pop_size=18, dna_len=72)
             except Exception:
                 result_box["error"] = traceback.format_exc()
 
@@ -680,7 +680,7 @@ class UnifiedEvolutionApp:
             if not loading.winfo_exists():
                 return
             if t.is_alive():
-                loading.config(text="Simulating 50 generations of 3D Hydrophobic-Polar protein folding" + "." * ((dots % 4) + 1))
+                loading.config(text="Simulating 12 generations of 3D Hydrophobic-Polar protein folding" + "." * ((dots % 4) + 1))
                 self.root.after(250, lambda: _poll_ready(dots + 1))
                 return
 
